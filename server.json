@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "com.stableproxy/mcp",
+  "title": "StableProxy",
+  "description": "Buy and manage StableProxy proxies from an AI assistant: catalog, exact prices, orders you confirm in the browser.",
+  "version": "0.1.0",
+  "websiteUrl": "https://app.stableproxy.com/mcp",
+  "repository": {
+    "url": "https://github.com/stableproxy/mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.stableproxy.com"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@stableproxy/mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "STABLEPROXY_API_KEY",
+          "description": "A StableProxy API key (Dashboard → API keys).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

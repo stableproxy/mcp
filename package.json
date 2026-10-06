@@ -1,0 +1,38 @@
+{
+  "name": "@stableproxy/mcp",
+  "version": "0.1.0",
+  "description": "StableProxy MCP server: catalog, prices and orders for AI assistants, over the StableProxy API v3.",
+  "homepage": "https://app.stableproxy.com/mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stableproxy/mcp.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "stableproxy-mcp": "dist/stdio.js"
+  },
+  "main": "dist/server.js",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/http.js",
+    "dev": "tsx watch src/http.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
