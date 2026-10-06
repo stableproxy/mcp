@@ -5,11 +5,12 @@ State on 2026-10-06, generated from the live tool list (`GET /v3/api/methods` on
 this package.
 
 **Access**: `read` only reads; `write` changes something but moves no money; `spend` can spend the balance.
-**Scope**: the OAuth scope a connected app needs; an API key (how the npm package connects) needs the same
-abilities instead, and a key with `*` gets everything. **The assistant only sees the tools its key may call** — a
-read-only key gets about two dozen tools, not 61.
+**Scope**: the OAuth scope the sign-in grants (the npm package asks for all of them; the user can narrow it on the
+consent page). With `STABLEPROXY_API_KEY` the key needs the same abilities instead; `*` gets everything. **The
+assistant only sees the tools it may call** — a read-only key gets about two dozen, not 61. Tools that need the
+account open the browser sign-in the first time; `sign_in` / `sign_out` switch or forget it.
 
-## What it has — 61 tools
+## What it has — 61 tools, plus `sign_in`, `sign_out`, `find_api_methods` and `call_api`
 
 ### Catalog
 
@@ -101,6 +102,13 @@ read-only key gets about two dozen tools, not 61.
 | `activate_promo` | write | `promos:manage` | `POST /v3/promo/activate` | `code` | Applies a promo code to the account. A code that does not exist, expired or was used answers 422. |
 | `list_topup_rewards` | read | `promos:manage` | `GET /v3/promo/topup-rewards` | — | Bonuses the user earned by topping up, and whether each one is taken. |
 | `claim_topup_reward` | write | `promos:manage` | `PUT /v3/promo/topup-rewards/{id}` | `id` | Takes one earned top-up bonus onto the account. |
+
+### Any other API method (v3 and v2)
+
+| Tool | Access | What it does |
+|---|---|---|
+| `find_api_methods` | read | Searches every documented method of `/v3/api/methods` and `/v2/api/methods` (v3 first); returns method, path, description, parameters, and the v3 replacement of an older v2 method |
+| `call_api` | write | Calls one documented method (`version`, `method`, `path`, `query`, `body`). Undocumented paths are refused. v2 methods need an API key |
 
 ## Remaining
 

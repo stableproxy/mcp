@@ -15,6 +15,8 @@ const fakeApi = async (input: string | URL, init?: RequestInit): Promise<Respons
 	const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers: {"Content-Type": "application/json"}})
 
 	if (url.pathname === "/v3/api/methods") return reply(200, {data: {methods: METHODS}})
+	if (url.pathname === "/v2/api/methods") return reply(200, {data: {methods: [{url: "v2/package/view/{id}", path: "package/view/{id}", methods: ["GET"], name: "Get package", description: "Old package view", params: {id: {required: true, path: true}}, auth: ["sanctum"], deprecated: true, replaced_by: "v3/package/view/{id}"}]}})
+	if (url.pathname === "/v2/package/view/42") return reply(200, {data: {id: 42}})
 	if (url.pathname === "/v3/oauth/token-info" && headers.get("authorization") === "Bearer limited") return reply(200, {data: {user_id: 1, abilities: ["user.read"]}})
 	if (url.pathname === "/v3/oauth/token-info") return headers.get("authorization") === "Bearer good" ? reply(200, {data: {user_id: 1}}) : reply(401, {error: {code: "unauthenticated"}})
 	if (url.pathname === "/v3/catalog/countries/shared") return reply(200, {data: {countries: [{code: "UA"}]}})
@@ -68,7 +70,7 @@ test("tools/list returns the generated tools plus wait_for_payment, with spend h
 	const body = await (await rpc("tools/list", {})).json()
 	const tools = body.result.tools as {name: string, annotations?: Record<string, boolean>}[]
 
-	assert.deepEqual(tools.map(tool => tool.name), ["get_catalog", "list_countries", "price_order", "confirm_order", "wait_for_payment"])
+	assert.deepEqual(tools.map(tool => tool.name), ["get_catalog", "list_countries", "price_order", "confirm_order", "wait_for_payment", "find_api_methods", "call_api"])
 	assert.equal(tools.find(tool => tool.name === "confirm_order")?.annotations?.destructiveHint, true)
 	assert.equal(tools.find(tool => tool.name === "get_catalog")?.annotations?.readOnlyHint, true)
 })
@@ -106,4 +108,19 @@ test("a token only sees the tools its abilities allow, and is told why when it c
 	const body = await (await rpc("tools/call", {name: "confirm_order", arguments: {id: "abc"}}, "limited")).json()
 	assert.equal(body.result.isError, true)
 	assert.match(body.result.content[0].text, /not allowed to use confirm_order/)
+})
+
+test("find_api_methods searches v2 and v3, and call_api reaches a documented v2 method", async () => {
+	const found = await (await rpc("tools/call", {name: "find_api_methods", arguments: {query: "package"}})).json()
+	assert.match(found.result.content[0].text, /\[v2\] GET package\/view\/\{id\} — Get package \(older — newer: v3\/package\/view\/\{id\}\)/)
+
+	const called = await (await rpc("tools/call", {name: "call_api", arguments: {version: "v2", method: "GET", path: "package/view/42"}})).json()
+	assert.notEqual(called.result.isError, true)
+	assert.match(called.result.content[0].text, /"id": 42/)
+	assert.match(called.result.content[0].text, /newer v3 version: v3\/package\/view\/\{id\}/)
+	assert.equal(calls.at(-1)?.url, "/v2/package/view/42")
+
+	const refused = await (await rpc("tools/call", {name: "call_api", arguments: {version: "v2", method: "GET", path: "admin/users"}})).json()
+	assert.equal(refused.result.isError, true)
+	assert.match(refused.result.content[0].text, /not a documented StableProxy API method/)
 })

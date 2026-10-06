@@ -5,27 +5,29 @@ so a release reaches everyone on their next restart, with nothing for them to up
 
 ## How it works
 
-Every push to `main` that touches the package (`src/`, `package.json`, the lockfile, `tsconfig.json`, `README.md`,
-`TOOLS.md`) publishes a new version. No tags, no version commits.
+One workflow, `publish.yml` ("Test and publish"): the **test** job (typecheck, tests, build, `npm pack`) runs on
+every push and pull request; the **publish** job runs only on `main`, only after **test** passed. Every push to `main`
+publishes a new version. No tags, no version commits.
 
-**The version is picked in CI**: the next patch after the version on npm (`0.1.7` → `0.1.8`). To jump to a new
+**The version is picked in CI** (`scripts/next-version.mjs`): the next patch after the highest version on npm
+(`0.1.7` → `0.1.8`), never one that exists. Only npm's "not found" counts as "never published"; any other registry
+error is retried and then fails the job instead of guessing — guessing is what once tried to republish `0.1.0`. To jump to a new
 minor or major, set a higher `version` in `package.json` yourself (`0.2.0`) — CI publishes exactly that, then keeps
 counting patches from it. The bump lives only inside the CI run, so `package.json` in git shows the last version you
 chose, not the last one published (`npm view @stableproxy/mcp version` shows that).
 
-`npm publish` runs `prepublishOnly` (typecheck, tests, build) first, so a red test never publishes. `ci.yml` runs the
-same checks plus `npm pack` on every push and pull request.
+`npm publish` also runs `prepublishOnly` (typecheck, tests, build) as a last guard.
 
 New tools do **not** need a release: they come from the backend's `@mcp` tags at runtime.
 
-Publish without a code change: GitHub → Actions → **Publish to npm** → Run workflow.
+Publish without a code change: GitHub → Actions → **Test and publish** → Run workflow on `main`.
 
 ## One-time setup (Trusted Publishing, no token)
 
 npm can only trust a GitHub workflow for a package that already exists, so the very first version goes out by hand:
 
-1. Create the npm organisation `stableproxy` (npmjs.com → Add Organization). `@stableproxy/mcp` is free today.
-2. Publish once from this folder:
+1. Create the npm organisation `stableproxy` (npmjs.com → Add Organization). **Done.**
+2. Publish once from this folder (**done — `0.1.0` is on npm**):
    ```bash
    npm login
    npm publish            # 0.1.0; runs typecheck, tests and build first

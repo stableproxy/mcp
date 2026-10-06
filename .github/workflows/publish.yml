@@ -1,28 +1,38 @@
-name: Publish to npm
+name: Test and publish
 
 on:
   push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "package.json"
-      - "package-lock.json"
-      - "tsconfig.json"
-      - "README.md"
-      - "TOOLS.md"
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  id-token: write
-
-concurrency:
-  group: npm-publish
-  cancel-in-progress: false
 
 jobs:
-  publish:
+  test:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm pack --dry-run
+
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: npm-publish
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,15 +43,5 @@ jobs:
       - run: npm install -g npm@latest
       - run: npm ci
       - name: Pick the next version
-        run: |
-          NAME=$(node -p "require('./package.json').name")
-          OURS=$(node -p "require('./package.json').version")
-          PUBLISHED=$(npm view "$NAME" version 2>/dev/null || echo "0.0.0")
-          NEXT=$(node -e '
-            const [ours, published] = process.argv.slice(1).map(v => v.split(".").map(Number))
-            const newer = ours[0] - published[0] || ours[1] - published[1] || ours[2] - published[2]
-            console.log(newer > 0 ? ours.join(".") : [published[0], published[1], published[2] + 1].join("."))
-          ' "$OURS" "$PUBLISHED")
-          echo "published $PUBLISHED, package.json $OURS → publishing $NEXT"
-          npm version "$NEXT" --no-git-tag-version --allow-same-version
+        run: npm version "$(node scripts/next-version.mjs)" --no-git-tag-version --allow-same-version
       - run: npm publish

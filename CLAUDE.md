@@ -24,11 +24,20 @@ JSON Schema). Public repo `stableproxy/mcp`; design in `sp_backend/docs/api-v3/0
   unknown = all). Routes guarded by `can-ability` (any of) report no abilities, so they always show.
 
 - **Distribution is npm, not a hosted server (owner decision, 2026-10-07).** Users run `npx -y @stableproxy/mcp`
-  with `STABLEPROXY_API_KEY`. Every push to `main` touching the package publishes the next patch after the npm
+  and sign in in the browser on first use — no API key (`src/auth.ts`, below). Every push to `main` touching the package publishes the next patch after the npm
   version (no tags, no version commits; a higher `package.json` version wins) via npm Trusted Publishing — no token
   (`publish.yml`, `PUBLISHING.md`). `src/http.ts`, the
-  Dockerfile, `docker-compose.yml` and `DEPLOYMENT.md` are kept for a hosted server later. With an API key there is no
-  browser approval — a key with `cart.purchase` pays at once; the docs and the `/mcp` page say so.
+  Dockerfile, `docker-compose.yml` and `DEPLOYMENT.md` are kept for a hosted server later.
+- **Sign-in (`src/auth.ts`, `OAuthSession`).** Without `STABLEPROXY_API_KEY` the stdio server is an OAuth public
+  client: it registers itself once (DCR, redirect `http://127.0.0.1/callback` — the backend accepts any loopback port),
+  and the first tool that needs the account (`auth` in `/v3/api/methods`, or `spend`) opens
+  `/v3/oauth/authorize` (PKCE S256, all scopes + `offline_access`) and waits ≤ 120 s for the local callback; if it is
+  not done, the tool answers with the link and the login keeps listening. Tokens live in
+  `~/.config/stableproxy/mcp-auth.json` (0600, keyed by API base), refresh themselves, and a 401 triggers one refresh
+  + retry. Being an OAuth token, purchases are **held for browser approval** — an API key that may purchase pays at
+  once. `STABLEPROXY_NO_BROWSER=1` returns the link instead of opening a browser (headless; also what the e2e test
+  uses). The listening server and its 15-min timer are `unref()`'d; the ≤ 120 s wait is not, or a test process exits
+  mid-login.
 
 ## Verify
 
