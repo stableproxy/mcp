@@ -23,6 +23,13 @@ JSON Schema). Public repo `stableproxy/mcp`; design in `sp_backend/docs/api-v3/0
   and callable only when the token holds every ability of its route (`abilities` in `/v3/api/methods`; `*` = all,
   unknown = all). Routes guarded by `can-ability` (any of) report no abilities, so they always show.
 
+- **Distribution is npm, not a hosted server (owner decision, 2026-10-07).** Users run `npx -y @stableproxy/mcp`
+  with `STABLEPROXY_API_KEY`. Every push to `main` touching the package publishes the next patch after the npm
+  version (no tags, no version commits; a higher `package.json` version wins) via npm Trusted Publishing — no token
+  (`publish.yml`, `PUBLISHING.md`). `src/http.ts`, the
+  Dockerfile, `docker-compose.yml` and `DEPLOYMENT.md` are kept for a hosted server later. With an API key there is no
+  browser approval — a key with `cart.purchase` pays at once; the docs and the `/mcp` page say so.
+
 ## Verify
 
 ```bash

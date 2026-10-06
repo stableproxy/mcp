@@ -5,9 +5,9 @@ State on 2026-10-06, generated from the live tool list (`GET /v3/api/methods` on
 this package.
 
 **Access**: `read` only reads; `write` changes something but moves no money; `spend` can spend the balance.
-**Scope**: the OAuth scope a connected app needs. An API key needs the same abilities instead; a key with `*`
-gets everything. **A connection only sees the tools its token may call** — an app allowed to buy but not to read
-the account is shown 8 tools, not 61.
+**Scope**: the OAuth scope a connected app needs; an API key (how the npm package connects) needs the same
+abilities instead, and a key with `*` gets everything. **The assistant only sees the tools its key may call** — a
+read-only key gets about two dozen tools, not 61.
 
 ## What it has — 61 tools
 
@@ -118,9 +118,11 @@ the account is shown 8 tools, not 61.
 deletion, avatar, account settings, and support tickets (owner decision, 2026-10-06).
 
 **Outside the tool list**
-- Deploy: `mcp.stableproxy.com` DNS and the container. Until then "connect by URL" works only against a locally run
-  server; the GitHub repo `stableproxy/mcp` is not created yet.
-- Publishing: npm `@stableproxy/mcp`, `server.json` to the MCP Registry, a `.mcpb` bundle.
+- Publishing: the npm organisation `stableproxy`, the first `npm publish` by hand, then Trusted Publishing
+  (`PUBLISHING.md`). Later:
+  `server.json` to the MCP Registry, a `.mcpb` bundle.
+- A hosted `mcp.stableproxy.com` (connect by URL, sign-in instead of API keys, browser approval of purchases) —
+  postponed; the code is kept (`DEPLOYMENT.md`).
 - URL elicitation, so a client opens the approval link itself where it supports it.
 - An end-to-end run from Claude Code and Claude.ai against dev.
 - The skills pack (`stableproxy/skills`).

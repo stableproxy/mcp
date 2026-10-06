@@ -1,0 +1,26 @@
+name: sp_mcp
+
+services:
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - STABLEPROXY_API_URL=${STABLEPROXY_API_URL:-https://api.stableproxy.com}
+      - MCP_PUBLIC_URL=${MCP_PUBLIC_URL:-https://mcp.stableproxy.com}
+      - STABLEPROXY_DASHBOARD_URL=${STABLEPROXY_DASHBOARD_URL:-https://app.stableproxy.com}
+      - PORT=8787
+    ports:
+      - "127.0.0.1:${PORT:-8787}:8787"
+    networks:
+      sp_mcp:
+        aliases:
+          - mcp
+
+networks:
+  sp_mcp:
+    name: sp_mcp

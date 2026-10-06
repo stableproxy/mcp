@@ -1,29 +1,27 @@
 <p align="center">
-  <img src="assets/logo.svg" width="96" alt="StableProxy">
+  <img src="https://app.stableproxy.com/image/logo.svg" width="96" alt="StableProxy">
 </p>
 
 <h1 align="center">StableProxy, MCP</h1>
 
 <p align="center">
-  Lets an AI assistant (Claude, ChatGPT, Cursor, VS Code, Claude Code, …) buy, connect and manage your StableProxy
-  proxies — every purchase is confirmed by you in the browser unless you allowed automatic purchases within a daily limit.
+  Lets an AI assistant (Claude, Cursor, VS Code, Codex, …) buy, connect and manage your StableProxy proxies:
+  the catalog and exact prices, orders, ready-to-use logins and code, proxy checks, new IPs, package settings and more.
 </p>
 
-## Connect
+## Set up
 
-**Remote (recommended)** — nothing to install. Add a custom connector with the URL:
+1. Create an API key at [app.stableproxy.com/api-keys](https://app.stableproxy.com/api-keys). **The key decides what
+   the assistant may do** — tick only what you want it to have.
+2. Add the server to your assistant (Node.js 20 or newer):
 
-```
-https://mcp.stableproxy.com
-```
-
-Your client opens the StableProxy sign-in and consent page (OAuth 2.1). Claude Code:
+**Claude Code**
 
 ```bash
-claude mcp add --transport http stableproxy https://mcp.stableproxy.com
+claude mcp add stableproxy -e STABLEPROXY_API_KEY=YOUR_API_KEY -- npx -y @stableproxy/mcp
 ```
 
-**Local (stdio)** with an API key from Dashboard → API keys:
+**Claude Desktop, Cursor and most other apps** — `claude_desktop_config.json`, `~/.cursor/mcp.json`, …:
 
 ```json
 {
@@ -31,39 +29,63 @@ claude mcp add --transport http stableproxy https://mcp.stableproxy.com
     "stableproxy": {
       "command": "npx",
       "args": ["-y", "@stableproxy/mcp"],
-      "env": {"STABLEPROXY_API_KEY": "<your key>"}
+      "env": {"STABLEPROXY_API_KEY": "YOUR_API_KEY"}
     }
   }
 }
 ```
 
+**VS Code** — `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "stableproxy": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@stableproxy/mcp"],
+      "env": {"STABLEPROXY_API_KEY": "YOUR_API_KEY"}
+    }
+  }
+}
+```
+
+`npx -y` fetches the latest version each time the app starts, so there is nothing to update.
+
+Without a key the catalog and price tools still work.
+
+## Purchases
+
+With an API key that may purchase (`cart.purchase`), **an order the assistant confirms is paid from your balance at
+once**. To keep buying in your own hands, create the key without purchase permissions: the assistant can then still
+find products and get exact prices, and you buy in the dashboard.
+
 ## Tools
 
-Tools are generated from the StableProxy API v3 method list (every endpoint tagged `@mcp`), so a new
-API endpoint becomes a tool without a release of this package. 61 today — catalog and buying, account and balance,
-packages, proxies, referral links and promo codes; the full list with scopes and arguments is in
-[TOOLS.md](TOOLS.md).
+Tools are generated from the StableProxy API method list, so new features appear without a new version of this
+package. 61 today — catalog and buying, account and balance, packages, proxies, referral links and promo codes; the
+full list with permissions and arguments is in [TOOLS.md](TOOLS.md).
 
-A connection lists only the tools its token may call: an app allowed to buy but not to read the account sees the
-buying tools and nothing else. Calling a tool the token cannot use returns an error that says which permission is
+The assistant sees only the tools your key allows, and a tool it cannot use answers with the permission that is
 missing.
-| `wait_for_payment` | Waits up to 25 s for an order to be approved or paid |
+
+Pair it with the [StableProxy skills](https://github.com/stableproxy/skills), which teach the assistant how proxies
+work and how to use StableProxy well.
 
 ## Configuration
 
 | Variable | Default | |
 |---|---|---|
-| `STABLEPROXY_API_URL` | `https://api.stableproxy.com` | API host (no `/v2`/`/v3`) |
-| `MCP_PUBLIC_URL` | `https://mcp.stableproxy.com` | This server's public URL (OAuth resource) |
-| `STABLEPROXY_DASHBOARD_URL` | `https://app.stableproxy.com` | Where a browser visit is redirected (`/mcp`) |
-| `PORT` | `8787` | HTTP port |
-| `STABLEPROXY_API_KEY` | — | stdio only |
+| `STABLEPROXY_API_KEY` | — | your API key |
+| `STABLEPROXY_API_URL` | `https://api.stableproxy.com` | API host (no `/v2` / `/v3`) |
 
 ## Develop
 
 ```bash
 npm install
 npm test
-npm run dev        # http on :8787
 npm run build
+STABLEPROXY_API_KEY=YOUR_API_KEY node dist/stdio.js    # speaks MCP on stdin/stdout
 ```
+
+`src/http.ts` is a hosted (Streamable HTTP + OAuth) variant kept for later; it is not part of the npm workflow.
