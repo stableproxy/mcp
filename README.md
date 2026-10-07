@@ -102,6 +102,16 @@ work and how to use StableProxy well.
 | `STABLEPROXY_CONFIG_DIR` | `~/.config/stableproxy` (`%APPDATA%\StableProxy` on Windows) | where the sign-in is stored (`mcp-auth.json`, readable by you only) |
 | `STABLEPROXY_API_URL` | `https://api.stableproxy.com` | API host |
 
+## Troubleshooting
+
+- **The app says the server failed to connect.** Check that Node.js 20+ is installed (`node -v`). Right after a new
+  version is published npm can briefly answer "No matching version" — wait a minute, or use
+  `npx -y --prefer-online @stableproxy/mcp`.
+- **Only `stableproxy_status` and a few general tools appear.** The server is running but could not load its tool list
+  from the API; ask the assistant to call `stableproxy_status`, which says which address it tried and why.
+- **Nothing asks you to sign in.** Run `npx -y @stableproxy/mcp login` in a terminal, or ask the assistant to "sign in
+  to StableProxy".
+
 ## Test against another API
 
 Point the published package at a dev or local backend with `STABLEPROXY_API_URL`; the sign-in is stored per API, so

@@ -41,6 +41,12 @@ JSON Schema). Public repo `stableproxy/mcp`; design in `sp_backend/docs/api-v3/0
   waits up to 10 min); there is deliberately **no** automatic browser on server start (owner: login command or on
   demand only). A finished sign-in fires `onSignIn` → `tools/list_changed`.
 
+- **`tools/list` never fails.** If `/v3/api/methods` cannot be loaded (e.g. an API without v3 → 404), the server lists
+  `stableproxy_status` (the reason + the API address) plus the static tools, logs the reason once to stderr, and
+  every generated tool answers with it. A failing `tools/list` makes Claude Code report the whole server as "failed to
+  connect" — that is what an early user saw against production (2026-10-07). `SERVER_VERSION` comes from
+  `package.json` (it was hard-coded `0.1.0`).
+
 ## Verify
 
 ```bash

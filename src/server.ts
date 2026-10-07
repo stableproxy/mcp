@@ -1,3 +1,4 @@
+import {createRequire} from "node:module"
 import {Server} from "@modelcontextprotocol/sdk/server/index.js"
 import {CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult, type Tool} from "@modelcontextprotocol/sdk/types.js"
 import {type ApiVersion, type Endpoint, findEndpoint, GeneratedTool, MethodRegistry, searchEndpoints, toolAllowed} from "./registry.js"
@@ -5,7 +6,7 @@ import {V3Client, V3Result} from "./v3.js"
 import type {SignIn} from "./auth.js"
 
 export const SERVER_NAME = "stableproxy"
-export const SERVER_VERSION = "0.1.0"
+export const SERVER_VERSION: string = createRequire(import.meta.url)("../package.json").version
 
 const FINAL_STATUSES = ["paid", "failed", "expired"]
 const MAX_WAIT_SECONDS = 25
@@ -93,6 +94,10 @@ function describeEndpoint(endpoint: Endpoint): string {
 	const older = endpoint.replacedBy ? ` (older — newer: ${endpoint.replacedBy})` : ""
 
 	return `[${endpoint.version}] ${endpoint.methods.join("|")} ${endpoint.path} — ${endpoint.name}${older}${endpoint.description ? `\n  ${endpoint.description}` : ""}${params.length ? `\n  params: ${params.join(", ")}` : ""}`
+}
+
+function unavailable(apiBase: string, reason: string): string {
+	return `The StableProxy API at ${apiBase} could not be reached for its tool list (${reason}). Only sign_in, sign_out, wait_for_payment, find_api_methods and call_api are available. If this is a test setup, check STABLEPROXY_API_URL; otherwise try again in a minute.`
 }
 
 function signInNeeded(result: SignIn & {ok: false}): CallToolResult {
@@ -212,6 +217,32 @@ export function createServer(client: V3Client, registry: MethodRegistry, access:
 		},
 	)
 
+	const apiBase = client.url("").toString().replace(/\/+$/, "")
+	let reported: string | null = null
+
+	const loadTools = async (): Promise<{tools: GeneratedTool[], error: string | null}> => {
+		try {
+			return {tools: await registry.tools(), error: null}
+		} catch (error) {
+			const reason = error instanceof Error ? error.message : String(error)
+
+			if (reported !== reason) {
+				reported = reason
+				process.stderr.write(`${unavailable(apiBase, reason)}\n`)
+			}
+
+			return {tools: [], error: reason}
+		}
+	}
+
+	const loadEndpoints = async () => {
+		try {
+			return await registry.endpoints()
+		} catch {
+			return []
+		}
+	}
+
 	const signIn = async (force = false): Promise<CallToolResult | null> => {
 		if (!gate.ensureSignedIn) {
 			return null
@@ -232,7 +263,7 @@ export function createServer(client: V3Client, registry: MethodRegistry, access:
 		const version = args.version === "v2" ? "v2" : "v3" as ApiVersion
 		const method = String(args.method ?? "GET").toUpperCase()
 		const path = String(args.path ?? "").replace(/^\/+/, "").replace(/^v[23]\//, "")
-		const endpoint = findEndpoint(await registry.endpoints(), version, method, path)
+		const endpoint = findEndpoint(await loadEndpoints(), version, method, path)
 
 		if (!endpoint) {
 			return {content: [{type: "text", text: `${method} ${version}/${path} is not a documented StableProxy API method. Look it up with find_api_methods.`}], isError: true}
@@ -246,7 +277,7 @@ export function createServer(client: V3Client, registry: MethodRegistry, access:
 			}
 		}
 
-		const spend = version === "v3" && method !== "GET" && (await registry.tools()).some(tool => tool.access === "spend" && tool.path === endpoint.path)
+		const spend = version === "v3" && method !== "GET" && (await loadTools()).tools.some(tool => tool.access === "spend" && tool.path === endpoint.path)
 		const headers = spend ? {"Idempotency-Key": `mcp-call-${path.replace(/[^\w-]/g, "-")}`} : undefined
 		const query = method === "GET" && args.query && typeof args.query === "object" ? args.query as Record<string, unknown> : undefined
 		const body = method !== "GET" ? (args.body && typeof args.body === "object" ? args.body : {}) : undefined
@@ -264,10 +295,19 @@ export function createServer(client: V3Client, registry: MethodRegistry, access:
 
 	server.setRequestHandler(ListToolsRequestSchema, async () => {
 		const abilities = await gate.abilities()
-		const tools = (await registry.tools()).filter(tool => toolAllowed(tool, abilities))
+		const loaded = await loadTools()
+		const tools = loaded.tools.filter(tool => toolAllowed(tool, abilities))
+		const status: Tool[] = loaded.error ? [{
+			name: "stableproxy_status",
+			title: "Why StableProxy tools are missing",
+			description: unavailable(apiBase, loaded.error),
+			inputSchema: {type: "object", properties: {}, additionalProperties: false},
+			annotations: {readOnlyHint: true},
+		}] : []
 
 		return {
 			tools: [
+				...status,
 				...tools.map(tool => ({name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: annotations(tool)})),
 				WAIT_TOOL,
 				FIND_TOOL,
@@ -292,7 +332,7 @@ export function createServer(client: V3Client, registry: MethodRegistry, access:
 
 		if (request.params.name === FIND_TOOL.name) {
 			const version = args.version === "v2" || args.version === "v3" ? args.version : undefined
-			const found = searchEndpoints(await registry.endpoints(), String(args.query ?? ""), version)
+			const found = searchEndpoints(await loadEndpoints(), String(args.query ?? ""), version)
 
 			return {content: [{type: "text", text: found.length ? found.map(describeEndpoint).join("\n\n") : "No documented StableProxy API method matches. Try other words."}]}
 		}
@@ -305,7 +345,13 @@ export function createServer(client: V3Client, registry: MethodRegistry, access:
 			return (await signIn()) ?? waitForPayment(client, args)
 		}
 
-		const tool = (await registry.tools()).find(candidate => candidate.name === request.params.name)
+		const loaded = await loadTools()
+
+		if (request.params.name === "stableproxy_status" || loaded.error) {
+			return {content: [{type: "text", text: loaded.error ? unavailable(apiBase, loaded.error) : `The StableProxy API at ${apiBase} is reachable and all tools are loaded.`}], isError: Boolean(loaded.error)}
+		}
+
+		const tool = loaded.tools.find(candidate => candidate.name === request.params.name)
 
 		if (!tool) {
 			return {content: [{type: "text", text: `Unknown tool "${request.params.name}".`}], isError: true}
