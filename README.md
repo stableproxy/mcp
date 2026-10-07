@@ -63,8 +63,16 @@ browser sign-in. A key that may purchase pays at once — give it only the permi
 
 `npx -y` fetches the latest version each time the app starts, so there is nothing to update.
 
-The catalog and price tools work without signing in. `sign_in` switches account or grants more; `sign_out` forgets
-the sign-in on this computer. You can also disconnect it in the dashboard under Settings → Security.
+Sign in ahead from a terminal if you prefer — same sign-in, stored for the assistant:
+
+```bash
+npx -y @stableproxy/mcp login     # opens the browser and waits
+npx -y @stableproxy/mcp status    # who is signed in
+npx -y @stableproxy/mcp logout    # forget it on this computer
+```
+
+The catalog and price tools work without signing in. In the assistant, `sign_in` switches account or grants more and
+`sign_out` forgets the sign-in. You can also disconnect it in the dashboard under Settings → Security.
 
 ## Purchases
 

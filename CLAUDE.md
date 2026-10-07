@@ -37,7 +37,9 @@ JSON Schema). Public repo `stableproxy/mcp`; design in `sp_backend/docs/api-v3/0
   + retry. Being an OAuth token, purchases are **held for browser approval** — an API key that may purchase pays at
   once. `STABLEPROXY_NO_BROWSER=1` returns the link instead of opening a browser (headless; also what the e2e test
   uses). The listening server and its 15-min timer are `unref()`'d; the ≤ 120 s wait is not, or a test process exits
-  mid-login.
+  mid-login. `stableproxy-mcp login | logout | status` (`src/stdio.ts`) are the same session from a terminal (login
+  waits up to 10 min); there is deliberately **no** automatic browser on server start (owner: login command or on
+  demand only). A finished sign-in fires `onSignIn` → `tools/list_changed`.
 
 ## Verify
 

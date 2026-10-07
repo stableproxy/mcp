@@ -101,5 +101,17 @@ test("a cancelled sign-in reports the link instead of hanging, and sign-out forg
 	assert.deepEqual(await signedIn.ensureSignedIn(), {ok: true})
 	await signedIn.signOut()
 	assert.equal(await signedIn.signedIn(), false)
-	await assert.rejects(stat(file))
+	const left = JSON.parse(await readFile(file, "utf8"))[API]
+	assert.equal(left.access_token, undefined)
+	assert.equal(left.refresh_token, undefined)
+})
+
+test("a finished sign-in notifies listeners, so the server can refresh its tool list", async () => {
+	const {fetchImpl} = fakeApi()
+	let notified = 0
+	const session = new OAuthSession(API, await tempFile(), consent("good-code"), fetchImpl, 5000)
+	session.onSignIn(() => notified++)
+
+	assert.deepEqual(await session.ensureSignedIn(), {ok: true})
+	assert.equal(notified, 1)
 })

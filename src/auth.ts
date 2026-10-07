@@ -50,6 +50,7 @@ export class OAuthSession implements TokenSource {
 	private login: Login | null = null
 	private refreshing: Promise<string | null> | null = null
 	private abilitiesCache: {at: number, abilities: string[] | null} | null = null
+	private readonly signInListeners: Array<() => void> = []
 	private readonly api: V3Client
 
 	constructor(
@@ -118,6 +119,10 @@ export class OAuthSession implements TokenSource {
 		return finished ? {ok: true} : {ok: false, url: login.url, reason: "Sign-in was not finished yet."}
 	}
 
+	onSignIn(listener: () => void): void {
+		this.signInListeners.push(listener)
+	}
+
 	async signOut(): Promise<void> {
 		const stored = await this.read()
 
@@ -127,7 +132,7 @@ export class OAuthSession implements TokenSource {
 			}
 		}
 
-		await rm(this.file, {force: true})
+		await this.write({})
 		this.abilitiesCache = null
 	}
 
@@ -170,8 +175,13 @@ export class OAuthSession implements TokenSource {
 			}
 
 			const result = await this.form("token", {grant_type: "authorization_code", client_id: clientId, code, redirect_uri: redirectUri, code_verifier: verifier})
+			const saved = await this.saveTokens(result)
 
-			return this.saveTokens(result)
+			if (saved) {
+				this.signInListeners.forEach(listener => listener())
+			}
+
+			return saved
 		}).catch(() => false).finally(() => {
 			server.close()
 			this.login = null
