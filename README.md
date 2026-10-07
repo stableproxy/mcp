@@ -11,7 +11,7 @@
 
 ## Set up
 
-Add the server to your assistant (Node.js 20 or newer). No key to create: the first time a tool needs your account,
+Needs [Node.js](https://nodejs.org/en/download) 20 or newer on the computer that runs the assistant. No key to create: the first time a tool needs your account,
 StableProxy opens in your browser — sign in and choose what the assistant may do. The sign-in is kept on your
 computer and renews itself.
 
@@ -48,6 +48,19 @@ claude mcp add stableproxy -- npx -y @stableproxy/mcp
 }
 ```
 
+**n8n** (self-hosted) — install the community node [`n8n-nodes-mcp`](https://www.npmjs.com/package/n8n-nodes-mcp)
+(Settings → Community nodes), set `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true` on the n8n server, and create an
+**MCP Client (STDIO)** credential:
+
+```
+Command: npx
+Arguments: -y @stableproxy/mcp
+Environment Variables: STABLEPROXY_API_KEY=YOUR_API_KEY
+```
+
+n8n runs on a server without a browser, so it uses an [API key](https://app.stableproxy.com/api-keys) instead of the
+browser sign-in. A key that may purchase pays at once — give it only the permissions the workflow needs.
+
 `npx -y` fetches the latest version each time the app starts, so there is nothing to update.
 
 The catalog and price tools work without signing in. `sign_in` switches account or grants more; `sign_out` forgets
@@ -80,6 +93,27 @@ work and how to use StableProxy well.
 | `STABLEPROXY_NO_BROWSER` | — | `1` = never open a browser; the sign-in link is returned to the assistant instead (headless machines) |
 | `STABLEPROXY_CONFIG_DIR` | `~/.config/stableproxy` (`%APPDATA%\StableProxy` on Windows) | where the sign-in is stored (`mcp-auth.json`, readable by you only) |
 | `STABLEPROXY_API_URL` | `https://api.stableproxy.com` | API host |
+
+## Test against another API
+
+Point the published package at a dev or local backend with `STABLEPROXY_API_URL`; the sign-in is stored per API, so
+it does not touch your production sign-in:
+
+```bash
+claude mcp add stableproxy-dev \
+  -e STABLEPROXY_API_URL=https://apidev.stableproxy.com \
+  -e NODE_TLS_REJECT_UNAUTHORIZED=0 \
+  -- npx -y @stableproxy/mcp
+```
+
+`NODE_TLS_REJECT_UNAUTHORIZED=0` is only for a dev server whose certificate Node does not trust (apidev today) —
+never use it against production. To run a local, unpublished build the same way:
+
+```bash
+npm run build
+claude mcp add stableproxy-local -e STABLEPROXY_API_URL=https://apidev.stableproxy.com -e NODE_TLS_REJECT_UNAUTHORIZED=0 \
+  -- npx -y --package=/path/to/sp_mcp stableproxy-mcp
+```
 
 ## Develop
 

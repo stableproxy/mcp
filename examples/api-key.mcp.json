@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "stableproxy-key": {
+      "command": "npx",
+      "args": ["-y", "@stableproxy/mcp"],
+      "env": {
+        "STABLEPROXY_API_URL": "https://apidev.stableproxy.com",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0",
+        "STABLEPROXY_API_KEY": "123|replace-with-a-dev-api-key"
+      }
+    }
+  }
+}
