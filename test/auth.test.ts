@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import {mkdtemp, readFile, stat, writeFile} from "node:fs/promises"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
-import {OAuthSession} from "../src/auth.js"
+import {MCP_CLIENT_ID, OAuthSession} from "../src/auth.js"
 import {V3Client} from "../src/v3.js"
 
 const API = "https://api.test"
@@ -69,7 +69,9 @@ test("the first account call opens the browser, and the sign-in is kept for the 
 	assert.deepEqual(await session.ensureSignedIn(), {ok: true})
 	assert.equal(opened.length, 1)
 	assert.deepEqual(await session.abilities(), ["user.read"])
-	assert.equal(calls.filter(call => call === "POST /v3/oauth/register").length, 1)
+	assert.equal(authorize.searchParams.get("client_id"), MCP_CLIENT_ID)
+	assert.equal(calls.filter(call => call === "POST /v3/oauth/register").length, 0)
+	assert.equal(JSON.parse(await readFile(file, "utf8"))[API].client_id, MCP_CLIENT_ID)
 	assert.equal((await stat(file)).mode & 0o777, 0o600)
 })
 

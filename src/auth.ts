@@ -8,7 +8,7 @@ import {abilitiesOf, type FetchLike, type TokenSource, V3Client} from "./v3.js"
 
 export const SCOPES = "account:read account:manage packages:read packages:manage proxies:manage orders:create payments:create promos:manage referrals:manage offline_access"
 
-const CLIENT_NAME = "StableProxy MCP (npx)"
+export const MCP_CLIENT_ID = "03501101-e18a-47c3-8889-c9bee0c89d99"
 const REFRESH_EARLY_MS = 60_000
 const ABILITIES_TTL_MS = 60_000
 
@@ -175,7 +175,7 @@ export class OAuthSession implements TokenSource {
 			}
 
 			const result = await this.form("token", {grant_type: "authorization_code", client_id: clientId, code, redirect_uri: redirectUri, code_verifier: verifier})
-			const saved = await this.saveTokens(result)
+			const saved = await this.saveTokens(result, clientId)
 
 			if (saved) {
 				this.signInListeners.forEach(listener => listener())
@@ -244,26 +244,7 @@ export class OAuthSession implements TokenSource {
 	}
 
 	private async clientId(): Promise<string | null> {
-		const stored = await this.read()
-
-		if (stored.client_id) {
-			return stored.client_id
-		}
-
-		const response = await this.fetchImpl(`${this.apiBase}/v3/oauth/register`, {
-			method: "POST",
-			headers: {"Content-Type": "application/json", Accept: "application/json"},
-			body: JSON.stringify({client_name: CLIENT_NAME, redirect_uris: ["http://127.0.0.1/callback"], token_endpoint_auth_method: "none"}),
-		})
-		const body = await response.json().catch(() => null) as {client_id?: string} | null
-
-		if (!body?.client_id) {
-			return null
-		}
-
-		await this.write({...stored, client_id: body.client_id})
-
-		return body.client_id
+		return process.env.STABLEPROXY_CLIENT_ID || MCP_CLIENT_ID
 	}
 
 	private async form(endpoint: "token" | "revoke", params: Record<string, string>): Promise<{status: number, body: any}> {
@@ -276,7 +257,7 @@ export class OAuthSession implements TokenSource {
 		return {status: response.status, body: await response.json().catch(() => null)}
 	}
 
-	private async saveTokens(result: {status: number, body: any}): Promise<boolean> {
+	private async saveTokens(result: {status: number, body: any}, clientId?: string): Promise<boolean> {
 		if (result.status !== 200 || !result.body?.access_token) {
 			return false
 		}
@@ -284,6 +265,7 @@ export class OAuthSession implements TokenSource {
 		const stored = await this.read()
 		await this.write({
 			...stored,
+			client_id: clientId ?? stored.client_id,
 			access_token: result.body.access_token,
 			refresh_token: result.body.refresh_token ?? stored.refresh_token,
 			expires_at: result.body.expires_in ? Date.now() + Number(result.body.expires_in) * 1000 : undefined,

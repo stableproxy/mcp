@@ -101,6 +101,7 @@ work and how to use StableProxy well.
 | `STABLEPROXY_NO_BROWSER` | — | `1` = never open a browser; the sign-in link is returned to the assistant instead (headless machines) |
 | `STABLEPROXY_CONFIG_DIR` | `~/.config/stableproxy` (`%APPDATA%\StableProxy` on Windows) | where the sign-in is stored (`mcp-auth.json`, readable by you only) |
 | `STABLEPROXY_API_URL` | `https://api.stableproxy.com` | API host |
+| `STABLEPROXY_CLIENT_ID` | the StableProxy MCP app | OAuth client id for the sign-in (only for testing another app registration) |
 
 ## Troubleshooting
 

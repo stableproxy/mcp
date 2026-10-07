@@ -29,7 +29,8 @@ JSON Schema). Public repo `stableproxy/mcp`; design in `sp_backend/docs/api-v3/0
   (`publish.yml`, `PUBLISHING.md`). `src/http.ts`, the
   Dockerfile, `docker-compose.yml` and `DEPLOYMENT.md` are kept for a hosted server later.
 - **Sign-in (`src/auth.ts`, `OAuthSession`).** Without `STABLEPROXY_API_KEY` the stdio server is an OAuth public
-  client: it registers itself once (DCR, redirect `http://127.0.0.1/callback` — the backend accepts any loopback port),
+  client with the fixed first-party id `MCP_CLIENT_ID` (`STABLEPROXY_CLIENT_ID` overrides; the backend creates it
+  verified on first authorize — no DCR, so no "unverified app" warning; the backend accepts any loopback port),
   and the first tool that needs the account (`auth` in `/v3/api/methods`, or `spend`) opens
   `/v3/oauth/authorize` (PKCE S256, all scopes + `offline_access`) and waits ≤ 120 s for the local callback; if it is
   not done, the tool answers with the link and the login keeps listening. Tokens live in
