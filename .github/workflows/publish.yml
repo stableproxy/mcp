@@ -35,13 +35,31 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Did the package change?
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "${{ github.event.before }}" ] || [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" | grep -qE '^(src/|package\.json$|package-lock\.json$|tsconfig\.json$|README\.md$|TOOLS\.md$)'; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Only files outside the package changed — nothing to publish."
+          fi
       - uses: actions/setup-node@v4
+        if: steps.changed.outputs.publish == 'true'
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
           cache: npm
       - run: npm install -g npm@latest
+        if: steps.changed.outputs.publish == 'true'
       - run: npm ci
+        if: steps.changed.outputs.publish == 'true'
       - name: Pick the next version
+        if: steps.changed.outputs.publish == 'true'
         run: npm version "$(node scripts/next-version.mjs)" --no-git-tag-version --allow-same-version
       - run: npm publish
+        if: steps.changed.outputs.publish == 'true'

@@ -26,6 +26,13 @@ if (command === "login" || command === "logout" || command === "status") {
 	}
 
 	if (command === "login") {
+		const check = await fetch(`${config.apiBase}/.well-known/oauth-authorization-server`, {headers: {Accept: "application/json"}}).catch(() => null)
+
+		if (!check?.ok) {
+			process.stderr.write(`StableProxy sign-in is not available at ${config.apiBase} (${check ? `HTTP ${check.status}` : "not reachable"}). To use another API, set STABLEPROXY_API_URL.\n`)
+			process.exit(1)
+		}
+
 		const result = await session.ensureSignedIn(true)
 
 		if (!result.ok) {

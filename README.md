@@ -111,7 +111,10 @@ work and how to use StableProxy well.
 - **Only `stableproxy_status` and a few general tools appear.** The server is running but could not load its tool list
   from the API; ask the assistant to call `stableproxy_status`, which says which address it tried and why.
 - **Nothing asks you to sign in.** Run `npx -y @stableproxy/mcp login` in a terminal, or ask the assistant to "sign in
-  to StableProxy".
+  to StableProxy". If `login` answers "sign-in is not available at …", that API has no sign-in (yet) — for testing,
+  set `STABLEPROXY_API_URL`.
+- **`stableproxy-mcp: command not found`** when running `npx` inside this repository's own folder — npx treats the
+  folder as the package. Run it from any other folder, or use `node dist/stdio.js` here.
 
 ## Test against another API
 

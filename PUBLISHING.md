@@ -7,7 +7,13 @@ so a release reaches everyone on their next restart, with nothing for them to up
 
 One workflow, `publish.yml` ("Test and publish"): the **test** job (typecheck, tests, build, `npm pack`) runs on
 every push and pull request; the **publish** job runs only on `main`, only after **test** passed. Every push to `main`
-publishes a new version. No tags, no version commits.
+publishes a new version — but only when the package itself changed (`src/`, `package.json`, the lockfile,
+`tsconfig.json`, `README.md`, `TOOLS.md`); a push that only touches tests, examples or other docs runs the tests and
+publishes nothing. No tags, no version commits.
+
+Right after a publish npm needs a few minutes before the new version can be downloaded; `npx -y @stableproxy/mcp`
+started in that window fails ("No matching version" / 404). That is why releases are not cut for changes users cannot
+see.
 
 **The version is picked in CI** (`scripts/next-version.mjs`): the next patch after the highest version on npm
 (`0.1.7` → `0.1.8`), never one that exists. Only npm's "not found" counts as "never published"; any other registry

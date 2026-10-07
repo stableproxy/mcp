@@ -40,7 +40,10 @@ JSON Schema). Public repo `stableproxy/mcp`; design in `sp_backend/docs/api-v3/0
   uses). The listening server and its 15-min timer are `unref()`'d; the ≤ 120 s wait is not, or a test process exits
   mid-login. `stableproxy-mcp login | logout | status` (`src/stdio.ts`) are the same session from a terminal (login
   waits up to 10 min); there is deliberately **no** automatic browser on server start (owner: login command or on
-  demand only). A finished sign-in fires `onSignIn` → `tools/list_changed`.
+  demand only). A finished sign-in fires `onSignIn` → `tools/list_changed`. `login` first checks
+  `/.well-known/oauth-authorization-server` and stops with a clear message when the API has no sign-in (production
+  before the v3 deploy answers 403/404) instead of opening a dead page and waiting. `npx @stableproxy/mcp` run inside
+  this repo fails with `stableproxy-mcp: command not found` (npx resolves the folder itself) — use `node dist/stdio.js`.
 
 - **`tools/list` never fails.** If `/v3/api/methods` cannot be loaded (e.g. an API without v3 → 404), the server lists
   `stableproxy_status` (the reason + the API address) plus the static tools, logs the reason once to stderr, and
