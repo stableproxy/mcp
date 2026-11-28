@@ -1,3 +1,5 @@
+import {clientHeaders} from "./client.js"
+
 export type V3Result = {
 	status: number;
 	body: any;
@@ -62,6 +64,7 @@ export class V3Client {
 			method,
 			headers: {
 				Accept: "application/json",
+				...clientHeaders(),
 				...(options.body !== undefined ? {"Content-Type": "application/json"} : {}),
 				...(token ? {Authorization: `Bearer ${token}`} : {}),
 				...options.headers,

@@ -1,16 +1,22 @@
-import {createRequire} from "node:module"
 import {Server} from "@modelcontextprotocol/sdk/server/index.js"
 import {CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult, type Tool} from "@modelcontextprotocol/sdk/types.js"
 import {type ApiVersion, type Endpoint, findEndpoint, GeneratedTool, MethodRegistry, searchEndpoints, toolAllowed} from "./registry.js"
 import {V3Client, V3Result} from "./v3.js"
 import type {SignIn} from "./auth.js"
+import {PACKAGE_VERSION} from "./client.js"
 
 export const SERVER_NAME = "stableproxy"
-export const SERVER_VERSION: string = createRequire(import.meta.url)("../package.json").version
+export const SERVER_VERSION = PACKAGE_VERSION
 
 const FINAL_STATUSES = ["paid", "failed", "expired"]
 const MAX_WAIT_SECONDS = 25
 const MAX_TEXT = 60000
+
+const CLAUDE_KEY_REJECTIONS: Record<string, string> = {
+	claude_key_pending: "is a Claude key that was never activated",
+	claude_key_expired: "is a Claude key that expired before it was first used",
+	claude_key_client_mismatch: "is a Claude key that was activated by another client",
+}
 
 const WAIT_TOOL: Tool = {
 	name: "wait_for_payment",
@@ -125,6 +131,12 @@ function annotations(tool: GeneratedTool): Tool["annotations"] {
 export function guidance(result: V3Result, orderId?: string): string | null {
 	const data = result.body?.data
 	const id = data?.id ?? data?.order?.id ?? orderId
+
+	const reason = result.status === 401 ? CLAUDE_KEY_REJECTIONS[result.body?.error?.code] : undefined
+
+	if (reason) {
+		return `The StableProxy API key in this MCP server's command ${reason}. Ask the user to create a new key on the Connect Claude page of the StableProxy dashboard, put it in STABLEPROXY_API_KEY in the command that starts this server, and restart it. Retrying with the current key will not help.`
+	}
 
 	if (result.status === 401) {
 		return "The StableProxy connection is missing or expired. Ask the user to reconnect the StableProxy app."

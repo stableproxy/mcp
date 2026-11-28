@@ -59,7 +59,14 @@ Environment Variables: STABLEPROXY_API_KEY=YOUR_API_KEY
 ```
 
 n8n runs on a server without a browser, so it uses an [API key](https://app.stableproxy.com/api-keys) instead of the
-browser sign-in. A key that may purchase pays at once — give it only the permissions the workflow needs.
+browser sign-in. A regular API key that may purchase pays at once — give it only the permissions the workflow needs.
+
+A **Claude key** from the dashboard's Connect Claude page is an API key made for this package: it starts *pending*
+and activates on its first request from `@stableproxy/mcp` (every request sends
+`X-StableProxy-Client: stableproxy-mcp/<version>`). A key left unused for too long expires; if a tool answers that
+the key is pending, expired or was activated by another client, create a new key on the Connect Claude page and put
+it in `STABLEPROXY_API_KEY` of the command. Purchases made with a Claude key wait for your approval, just like
+with the browser sign-in: the assistant gives you the link to confirm.
 
 `npx -y` fetches the latest version each time the app starts, so there is nothing to update.
 
@@ -97,7 +104,7 @@ work and how to use StableProxy well.
 
 | Variable | Default | |
 |---|---|---|
-| `STABLEPROXY_API_KEY` | — | use an API key instead of signing in (servers, CI). **A key that may purchase pays at once, without browser confirmation.** |
+| `STABLEPROXY_API_KEY` | — | use an API key instead of signing in (servers, CI). **A regular key that may purchase pays at once, without browser confirmation; a Claude key waits for approval.** |
 | `STABLEPROXY_NO_BROWSER` | — | `1` = never open a browser; the sign-in link is returned to the assistant instead (headless machines) |
 | `STABLEPROXY_CONFIG_DIR` | `~/.config/stableproxy` (`%APPDATA%\StableProxy` on Windows) | where the sign-in is stored (`mcp-auth.json`, readable by you only) |
 | `STABLEPROXY_API_URL` | `https://api.stableproxy.com` | API host |
@@ -113,6 +120,8 @@ work and how to use StableProxy well.
 - **Nothing asks you to sign in.** Run `npx -y @stableproxy/mcp login` in a terminal, or ask the assistant to "sign in
   to StableProxy". If `login` answers "sign-in is not available at …", that API has no sign-in (yet) — for testing,
   set `STABLEPROXY_API_URL`.
+- **A tool says the Claude key is pending, expired or belongs to another client.** Create a new key on the
+  dashboard's Connect Claude page, replace `STABLEPROXY_API_KEY` in the command, and restart the app.
 - **`stableproxy-mcp: command not found`** when running `npx` inside this repository's own folder — npx treats the
   folder as the package. Run it from any other folder, or use `node dist/stdio.js` here.
 
