@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import {StdioServerTransport} from "@modelcontextprotocol/sdk/server/stdio.js"
 import {configFile, OAuthSession, openInBrowser} from "./auth.js"
+import {clientHeaders} from "./client.js"
 import {loadConfig} from "./config.js"
 import {MethodRegistry} from "./registry.js"
 import {createServer} from "./server.js"
@@ -26,7 +27,7 @@ if (command === "login" || command === "logout" || command === "status") {
 	}
 
 	if (command === "login") {
-		const check = await fetch(`${config.apiBase}/.well-known/oauth-authorization-server`, {headers: {Accept: "application/json"}}).catch(() => null)
+		const check = await fetch(`${config.apiBase}/.well-known/oauth-authorization-server`, {headers: {Accept: "application/json", ...clientHeaders()}}).catch(() => null)
 
 		if (!check?.ok) {
 			process.stderr.write(`StableProxy sign-in is not available at ${config.apiBase} (${check ? `HTTP ${check.status}` : "not reachable"}). To use another API, set STABLEPROXY_API_URL.\n`)

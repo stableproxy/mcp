@@ -4,18 +4,21 @@ import {mkdtemp, readFile, stat, writeFile} from "node:fs/promises"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {MCP_CLIENT_ID, OAuthSession} from "../src/auth.js"
+import {CLIENT_ID} from "../src/client.js"
 import {V3Client} from "../src/v3.js"
 
 const API = "https://api.test"
 
 function fakeApi() {
 	const calls: string[] = []
+	const clients: (string | null)[] = []
 	let issued = 0
 
 	const fetchImpl = async (input: string | URL, init?: RequestInit): Promise<Response> => {
 		const url = new URL(String(input))
 		const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers: {"Content-Type": "application/json"}})
 		const form = new URLSearchParams(String(init?.body ?? ""))
+		clients.push(new Headers(init?.headers).get("x-stableproxy-client"))
 		calls.push(`${init?.method ?? "GET"} ${url.pathname}${form.get("grant_type") ? ` ${form.get("grant_type")}` : ""}`)
 
 		if (url.pathname === "/v3/oauth/register") return reply(201, {client_id: "client-1"})
@@ -33,7 +36,7 @@ function fakeApi() {
 		return reply(404, {})
 	}
 
-	return {fetchImpl, calls}
+	return {fetchImpl, calls, clients}
 }
 
 const consent = (code: string) => (authorizeUrl: string) => {
@@ -73,6 +76,23 @@ test("the first account call opens the browser, and the sign-in is kept for the 
 	assert.equal(calls.filter(call => call === "POST /v3/oauth/register").length, 0)
 	assert.equal(JSON.parse(await readFile(file, "utf8"))[API].client_id, MCP_CLIENT_ID)
 	assert.equal((await stat(file)).mode & 0o777, 0o600)
+})
+
+test("every OAuth-mode request, sign-in included, names the MCP client", async () => {
+	const file = await tempFile()
+	const {fetchImpl, calls, clients} = fakeApi()
+	const session = new OAuthSession(API, file, consent("good-code"), fetchImpl, 5000)
+
+	assert.deepEqual(await session.ensureSignedIn(), {ok: true})
+	await new V3Client(API, session, fetchImpl).request("GET", "account/view")
+	await session.abilities()
+	await session.signOut()
+
+	assert.ok(calls.includes("POST /v3/oauth/token authorization_code"))
+	assert.ok(calls.includes("GET /v3/account/view"))
+	assert.ok(calls.includes("POST /v3/oauth/revoke"))
+	assert.ok(clients.length >= 4)
+	assert.deepEqual(new Set(clients), new Set([CLIENT_ID]))
 })
 
 test("an expired access token is renewed with the refresh token, without the browser", async () => {

@@ -4,6 +4,7 @@ import {mkdir, readFile, rm, writeFile} from "node:fs/promises"
 import {createServer, type Server} from "node:http"
 import {homedir} from "node:os"
 import {dirname, join} from "node:path"
+import {clientHeaders} from "./client.js"
 import {abilitiesOf, type FetchLike, type TokenSource, V3Client} from "./v3.js"
 
 export const SCOPES = "account:read account:manage packages:read packages:manage proxies:manage orders:create payments:create promos:manage referrals:manage offline_access"
@@ -250,7 +251,7 @@ export class OAuthSession implements TokenSource {
 	private async form(endpoint: "token" | "revoke", params: Record<string, string>): Promise<{status: number, body: any}> {
 		const response = await this.fetchImpl(`${this.apiBase}/v3/oauth/${endpoint}`, {
 			method: "POST",
-			headers: {"Content-Type": "application/x-www-form-urlencoded", Accept: "application/json"},
+			headers: {"Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", ...clientHeaders()},
 			body: new URLSearchParams(params).toString(),
 		})
 

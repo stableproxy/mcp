@@ -35,8 +35,8 @@ JSON Schema). Public repo `stableproxy/mcp`; design in `sp_backend/docs/api-v3/0
   `/v3/oauth/authorize` (PKCE S256, all scopes + `offline_access`) and waits ≤ 120 s for the local callback; if it is
   not done, the tool answers with the link and the login keeps listening. Tokens live in
   `~/.config/stableproxy/mcp-auth.json` (0600, keyed by API base), refresh themselves, and a 401 triggers one refresh
-  + retry. Being an OAuth token, purchases are **held for browser approval** — an API key that may purchase pays at
-  once. `STABLEPROXY_NO_BROWSER=1` returns the link instead of opening a browser (headless; also what the e2e test
+  + retry. Being an OAuth token, purchases are **held for browser approval** — a regular API key that may purchase
+  pays at once, a Claude key is held like OAuth. `STABLEPROXY_NO_BROWSER=1` returns the link instead of opening a browser (headless; also what the e2e test
   uses). The listening server and its 15-min timer are `unref()`'d; the ≤ 120 s wait is not, or a test process exits
   mid-login. `stableproxy-mcp login | logout | status` (`src/stdio.ts`) are the same session from a terminal (login
   waits up to 10 min); there is deliberately **no** automatic browser on server start (owner: login command or on
@@ -44,6 +44,17 @@ JSON Schema). Public repo `stableproxy/mcp`; design in `sp_backend/docs/api-v3/0
   `/.well-known/oauth-authorization-server` and stops with a clear message when the API has no sign-in (production
   before the v3 deploy answers 403/404) instead of opening a dead page and waiting. `npx @stableproxy/mcp` run inside
   this repo fails with `stableproxy-mcp: command not found` (npx resolves the folder itself) — use `node dist/stdio.js`.
+
+- **Every request names the client: `X-StableProxy-Client: stableproxy-mcp/<package.json version>`** (`src/client.ts`,
+  added in `V3Client.send`, `OAuthSession.form` and the `login` discovery check — key mode, OAuth mode and `http.ts`
+  alike). The backend counts a request as "ours" by the `stableproxy-mcp/` prefix: a dashboard **Claude key** starts
+  pending and activates on its first request carrying it; without the header a pending key is refused. A new raw
+  `fetch` must spread `clientHeaders()`. No `User-Agent` is set (Node's default). A 401 with `error.code`
+  `claude_key_pending | claude_key_expired | claude_key_client_mismatch` maps to a tool error (`guidance()` in
+  `src/server.ts`) telling the user to create a new key on the dashboard's Connect Claude page and update the
+  command — no retry; the key-mode `V3Client` has no `TokenSource`, so nothing refreshes either. Purchases with a
+  Claude key are held for approval with the same `202 awaiting_approval` + `approval.url` shape as OAuth; key and
+  OAuth mode share `callGenerated` → `toResult` → `guidance()`, so there is no mode branch to keep in step.
 
 - **`tools/list` never fails.** If `/v3/api/methods` cannot be loaded (e.g. an API without v3 → 404), the server lists
   `stableproxy_status` (the reason + the API address) plus the static tools, logs the reason once to stderr, and
